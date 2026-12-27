@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimpanReel: unduh video Instagram</title>
+<style>
+:root{--bg:#eef0fb;--fg:#17153b;--card:#fff;--ac:#4b2fd6;--bad:#b4232f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#100e2a;--fg:#eeecff;--card:#1c1940;--ac:#8d78ff;--bad:#ff8a93;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:56px 20px}
+h1{font-size:clamp(2rem,9vw,3.2rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 12px}
+form{margin:28px 0;background:var(--card);padding:10px;border-radius:18px;border:2px solid var(--ac)}
+input,button{width:100%;font:inherit;padding:14px;border-radius:10px;border:0}
+input{background:transparent;color:var(--fg)}
+button{background:var(--ac);color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+#status.bad{color:var(--bad)}
+small{display:block;margin-top:40px;opacity:.75}
+</style>
+</head>
+<body>
+<main>
+<h1>Simpan video Instagram dari tautannya</h1>
+<p>Salin tautan Reels atau postingan publik, tempel di sini, lalu unduh.</p>
+<form id="f">
+<input id="url" type="url" required placeholder="https://www.instagram.com/reel/..." aria-label="Tautan Instagram">
+<button id="btn">Unduh video</button>
+</form>
+<p id="status" role="status"></p>
+<ol>
+<li>Di Instagram, ketuk Bagikan, lalu Salin tautan.</li>
+<li>Tempel di kotak di atas.</li>
+<li>Ketuk Unduh video dan tunggu prosesnya.</li>
+</ol>
+<small>Gunakan hanya untuk konten milik sendiri atau yang sudah diizinkan pemiliknya. Situs ini tidak berafiliasi dengan Instagram.</small>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('f').onsubmit=async e=>{
+  e.preventDefault();
+  const s=$('status');
+  $('btn').disabled=true;s.className='';s.textContent='Sedang mengambil video…';
+  try{
+    const r=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:$('url').value})});
+    if(!r.ok){
+      const j=await r.json().catch(()=>({}));
+      throw new Error(j.error||'Server bermasalah. Coba lagi.');
+    }
+    const name=(r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)/);
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(await r.blob());
+    a.download=name?name[1]:'instagram.mp4';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    s.textContent='Video sudah diunduh. Cek folder Unduhan.';
+  }catch(err){s.className='bad';s.textContent=err.message}
+  $('btn').disabled=false;
+};
+</script>
+</body>
+</html>
